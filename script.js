@@ -96,21 +96,25 @@ document.addEventListener('DOMContentLoaded', function() {
     // 添加登录表单提交事件监听
     addLoginFormListener();
 
-    // 始终应用唯一档案（本科北航 + 研究生清华）
-    applyProfileToDom(PROFILES.liuwang);
-    localStorage.setItem('chsi_demo_profile', 'liuwang');
+    // 按上次登录的密码恢复姓名，默认金启思
+    const savedProfileKey = localStorage.getItem('chsi_demo_profile');
+    applyProfileToDom(PROFILES[savedProfileKey] || PROFILES.liuwang);
 });
 
-// ====== 唯一档案：密码 liuwang（本科北航 + 研究生清华）======
+// ====== 两套登录：仅姓名不同，学籍学历相同 ======
+// 密码 liuwang → 金启思；密码 liuyuan → 金书俨
+const SHARED_PERSON = {
+    gender: '男',
+    birthday: '1995年06月06日',
+    ethnicity: '汉族',
+    idNo: '210200199506066413',
+};
 const PROFILES = {
     liuwang: {
         key: 'liuwang',
         person: {
             name: '金启思',
-            gender: '男',
-            birthday: '1995年06月06日',
-            ethnicity: '汉族',
-            idNo: '210200199506066413',
+            ...SHARED_PERSON,
         },
         undergraduate: {
             school: '北京航空航天大学',
@@ -143,10 +147,25 @@ const PROFILES = {
             certNo: '100031202002123456',
         },
     },
+    liuyuan: {
+        key: 'liuyuan',
+        person: {
+            name: '金书俨',
+            ...SHARED_PERSON,
+        },
+        undergraduate: null,
+        graduate: null,
+    },
 };
+
+PROFILES.liuyuan.undergraduate = PROFILES.liuwang.undergraduate;
+PROFILES.liuyuan.graduate = PROFILES.liuwang.graduate;
 
 function applyProfileToDom(profile) {
     if (!profile) return;
+
+    const platformName = document.querySelector('#platform-page .user-info h3');
+    if (platformName) platformName.textContent = profile.person.name;
 
     // 1) 高等教育信息页：4个可点击卡片（2学籍 + 2学历）
     const eduPage = document.getElementById('education-page');
@@ -597,9 +616,9 @@ function handleLogin() {
     const username = document.getElementById('username').value;
     const password = document.getElementById('password').value;
     
-    // 仅保留一套：账号 17600661310 / 密码 liuwang
-    if (username === '17600661310' && password === 'liuwang') {
-        const profile = PROFILES.liuwang;
+    // 账号固定；密码决定姓名。liuwang=金启思，liuyuan=金书俨
+    const profile = PROFILES[password];
+    if (username === '17600661310' && profile) {
         showToast('登录成功！');
         localStorage.setItem('chsi_demo_profile', profile.key);
         applyProfileToDom(profile);
